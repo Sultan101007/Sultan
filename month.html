@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>LedgerFlow | Smart Expense Tracker</title>
+    <!-- html2pdf.js + html2canvas for image export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+        }
+
+        /* ========= MENU BAR - MOBILE FIRST ========= */
+        .menu-bar {
+            background: linear-gradient(135deg, #0a2b3e, #0f3b4f);
+            color: white;
+            padding: 0.8rem 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo i { color: #ffd966; font-size: 1.2rem; }
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .nav-links a {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-weight: 500;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            padding: 5px 8px;
+            border-radius: 30px;
+        }
+        .nav-links a:active { background: rgba(255,255,255,0.1); }
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+        @media (max-width: 650px) {
+            .menu-bar { padding: 0.7rem 1rem; }
+            .nav-links { 
+                display: none; 
+                width: 100%; 
+                flex-direction: column; 
+                background: #0f3b4f; 
+                margin-top: 0.8rem; 
+                border-radius: 20px; 
+                padding: 0.8rem;
+                gap: 0.6rem;
+            }
+            .nav-links.show { display: flex; }
+            .mobile-menu-btn { display: block; }
+            .nav-links a { width: 100%; padding: 10px; justify-content: center; }
+        }
+
+        /* main container */
+        .app-container {
+            max-width: 1200px;
+            margin: 1rem auto;
+            padding: 0 1rem;
+        }
+
+        /* month switcher - mobile friendly */
+        .month-switcher {
+            background: white;
+            border-radius: 60px;
+            padding: 0.6rem 1rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            gap: 10px;
+        }
+        .month-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .month-nav button {
+            background: #eef2ff;
+            border: none;
+            font-size: 1.1rem;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #1e4a6e;
+            touch-action: manipulation;
+        }
+        .month-nav button:active { background: #d4e0f0; transform: scale(0.96); }
+        .current-month-display {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0f3b4f;
+            min-width: 130px;
+            text-align: center;
+        }
+        .stats-badge {
+            background: #e6f0fa;
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* two column layout - responsive */
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+        }
+        .form-panel {
+            flex: 1.2;
+            min-width: 260px;
+            background: white;
+            border-radius: 28px;
+            padding: 1.2rem;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.05);
+        }
+        .list-panel {
+            flex: 2.2;
+            min-width: 280px;
+            background: white;
+            border-radius: 28px;
+            padding: 1.2rem;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.05);
+        }
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-left: 4px solid #2c7da0;
+            padding-left: 12px;
+            margin-bottom: 1rem;
+            color: #1e3a5f;
+        }
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-size: 0.8rem;
+        }
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 24px;
+            font-size: 1rem;
+            transition: 0.2s;
+            background: white;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        input:focus {
+            border-color: #2c7da0;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.15);
+        }
+        .btn {
+            background: #2c7da0;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            width: 100%;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .btn:active { transform: scale(0.97); background: #1e5a78; }
+        .btn-secondary {
+            background: #4b5563;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #2c7da0;
+            color: #2c7da0;
+        }
+        .expense-card {
+            background: #ffffff;
+            border-radius: 20px;
+            margin-bottom: 0.8rem;
+            padding: 0.8rem 1rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border-left: 5px solid #2a9d8f;
+            transition: 0.1s;
+        }
+        .expense-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .expense-title { font-weight: 800; font-size: 0.95rem; }
+        .expense-amount { font-weight: 800; font-size: 1.1rem; color: #1f5e3a; }
+        .expense-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: #3a6b8f;
+            display: inline-flex;
+            gap: 4px;
+            align-items: center;
+            padding: 6px 10px;
+            border-radius: 40px;
+            touch-action: manipulation;
+        }
+        .icon-btn:active { background: #eef2ff; }
+        .icon-btn.delete { color: #c2410c; }
+        .filter-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .export-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .export-group .btn { width: auto; padding: 8px 14px; font-size: 0.75rem; }
+        hr { margin: 1rem 0; border-color: #e2edf7; }
+        .empty-state { text-align: center; color: #94a3b8; padding: 1.5rem; font-size: 0.9rem; }
+        footer { text-align: center; margin-top: 1.5rem; font-size: 0.75rem; color: #5b6e8c; padding-bottom: 1rem; }
+        .toast-msg {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e3a5f;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        @media (max-width: 480px) {
+            .month-switcher { flex-direction: column; align-items: stretch; text-align: center; }
+            .month-nav { justify-content: center; }
+            .stats-badge { text-align: center; }
+            .expense-header { flex-direction: column; align-items: flex-start; }
+            .toast-msg { white-space: normal; text-align: center; max-width: 90%; font-size: 0.7rem; }
+        }
+        kbd {
+            background: #f1f5f9;
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #1e3a5f;
+        }
+    </style>
+</head>
+<body>
+
+<div class="menu-bar">
+    <div class="logo"><i class="fas fa-chart-pie"></i> LedgerFlow</div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
+    <div class="nav-links" id="navLinks">
+        <a id="navDashboard"><i class="fas fa-home"></i> Dashboard</a>
+        <a id="navNewExpense"><i class="fas fa-plus-circle"></i> New Expense</a>
+        <a id="navResetAll"><i class="fas fa-trash-alt"></i> Reset Data</a>
+    </div>
+</div>
+
+<div class="app-container">
+    <!-- MONTH SWITCHER -->
+    <div class="month-switcher">
+        <div class="month-nav">
+            <button id="prevMonthBtn"><i class="fas fa-chevron-left"></i></button>
+            <span class="current-month-display" id="currentMonthLabel">March 2026</span>
+            <button id="nextMonthBtn"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="stats-badge" id="monthTotalBadge">Total: ₹0</div>
+    </div>
+
+    <div class="dashboard">
+        <!-- LEFT FORM PANEL - Only Title & Amount (No Date, No Description) -->
+        <div class="form-panel" id="formPanel">
+            <div class="section-title"><i class="fas fa-pen-fancy"></i> Add Expense</div>
+            <div class="input-group">
+                <label><i class="fas fa-tag"></i> Title *</label>
+                <input type="text" id="expTitle" placeholder="e.g., Groceries, Rent" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label><i class="fas fa-rupee-sign"></i> Amount (₹)</label>
+                <input type="number" id="expAmount" step="0.01" placeholder="0.00">
+            </div>
+            <button class="btn" id="addExpenseBtn"><i class="fas fa-save"></i> Save Expense</button>
+            <button class="btn-outline btn" id="clearFormBtn" style="margin-top: 8px;"><i class="fas fa-eraser"></i> Clear Form</button>
+            <hr>
+            <div class="section-title" style="font-size:1rem;"><i class="fas fa-keyboard"></i> Shortcuts</div>
+            <p style="font-size:0.7rem; text-align:center;">Press <kbd>Enter</kbd> on Title → moves to Amount<br>Press <kbd>Enter</kbd> on Amount → saves expense</p>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="list-panel">
+            <div class="filter-bar">
+                <span><i class="fas fa-list-ul"></i> <strong id="selectedMonthHeading">Expenses</strong></span>
+                <div class="export-group">
+                    <button id="exportMonthPdfBtn" class="btn-secondary btn"><i class="fas fa-file-pdf"></i> PDF</button>
+                    <button id="exportMonthImageBtn" class="btn-secondary btn"><i class="fas fa-camera"></i> IMG</button>
+                </div>
+            </div>
+            <div id="expensesListContainer">
+                <div class="empty-state"><i class="far fa-folder-open"></i> No expenses</div>
+            </div>
+            <div style="background:#f1f5f9; border-radius: 24px; padding: 0.8rem; margin-top: 1rem; text-align:center;">
+                <span id="inlineMonthTotal" style="font-weight:800;">Month Total: ₹0</span>
+            </div>
+            <div class="export-group" style="justify-content:center; margin-top:1rem;">
+                <button id="exportAllMonthsPdfBtn" class="btn"><i class="fas fa-database"></i> Export All Months (PDF)</button>
+            </div>
+        </div>
+    </div>
+    <footer>created by Sultan</footer>
+</div>
+<div id="toastMsg" class="toast-msg"></div>
+
+<script>
+    // ---------- DATA STRUCTURE: all expenses stored with monthKey (YYYY-MM) ----------
+    let allExpenses = [];
+    let currentMonth = new Date().toISOString().slice(0,7);
+    
+    // DOM elements
+    const titleInput = document.getElementById("expTitle");
+    const amountInput = document.getElementById("expAmount");
+    const addBtn = document.getElementById("addExpenseBtn");
+    const clearBtn = document.getElementById("clearFormBtn");
+
+    // Toast message (no popup alerts)
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById("toastMsg");
+        toast.textContent = msg;
+        toast.style.backgroundColor = isError ? "#c2410c" : "#1e3a5f";
+        toast.style.opacity = "1";
+        setTimeout(() => { toast.style.opacity = "0"; }, 2000);
+    }
+
+    // Load data
+    function loadData() {
+        const stored = localStorage.getItem("ledgerFlow_all_months");
+        if(stored) {
+            try {
+                allExpenses = JSON.parse(stored);
+            } catch(e) { allExpenses = []; }
+        }
+        if(!allExpenses.length) addSampleData();
+        renderCurrentMonthView();
+        updateMonthUI();
+    }
+
+    function addSampleData() {
+        const currentMonthKey = new Date().toISOString().slice(0,7);
+        const prevMonth = new Date(new Date().getFullYear(), new Date().getMonth()-1, 1).toISOString().slice(0,7);
+        allExpenses = [
+            { id: Date.now()+1, title: "Grocery Shopping", amount: 3450, monthKey: currentMonthKey, createdAt: Date.now() },
+            { id: Date.now()+2, title: "Electricity Bill", amount: 1250, monthKey: currentMonthKey, createdAt: Date.now() },
+            { id: Date.now()+3, title: "Internet Recharge", amount: 799, monthKey: currentMonthKey, createdAt: Date.now() },
+            { id: Date.now()+4, title: "Rent", amount: 15000, monthKey: prevMonth, createdAt: Date.now() }
+        ];
+        persistData();
+    }
+
+    function persistData() {
+        localStorage.setItem("ledgerFlow_all_months", JSON.stringify(allExpenses));
+    }
+
+    function getCurrentMonthExpenses() {
+        return allExpenses.filter(exp => exp.monthKey === currentMonth);
+    }
+
+    function getMonthTotal(monthKey) {
+        return allExpenses.filter(e => e.monthKey === monthKey).reduce((sum, e) => sum + (Number(e.amount)||0), 0);
+    }
+
+    function renderCurrentMonthView() {
+        const container = document.getElementById("expensesListContainer");
+        const monthExpenses = getCurrentMonthExpenses();
+        const total = monthExpenses.reduce((s,e)=> s + (Number(e.amount)||0),0);
+        document.getElementById("inlineMonthTotal").innerHTML = `📊 Month Total: ₹${total.toFixed(2)}`;
+        document.getElementById("monthTotalBadge").innerHTML = `💰 Total: ₹${total.toFixed(2)}`;
+        const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+        const [year, month] = currentMonth.split("-");
+        const monthName = monthNames[parseInt(month)-1];
+        document.getElementById("selectedMonthHeading").innerHTML = `${monthName} ${year} Expenses`;
+        
+        if(monthExpenses.length === 0) {
+            container.innerHTML = `<div class="empty-state"><i class="far fa-calendar-times"></i> No expenses for ${monthName} ${year}</div>`;
+            return;
+        }
+        container.innerHTML = "";
+        monthExpenses.sort((a,b) => b.createdAt - a.createdAt);
+        monthExpenses.forEach(exp => {
+            const card = createExpenseCard(exp);
+            container.appendChild(card);
+        });
+    }
+
+    function createExpenseCard(exp) {
+        const card = document.createElement("div");
+        card.className = "expense-card";
+        card.style.borderLeftColor = "#2c7da0";
+        const amountVal = Number(exp.amount).toFixed(2);
+        card.innerHTML = `
+            <div class="expense-header">
+                <span class="expense-title"><i class="fas fa-receipt"></i> ${escapeHtml(exp.title)}</span>
+                <span class="expense-amount">₹${amountVal}</span>
+            </div>
+            <div class="expense-actions">
+                <button class="icon-btn edit-btn"><i class="fas fa-edit"></i> Edit</button>
+                <button class="icon-btn delete"><i class="fas fa-trash"></i> Delete</button>
+            </div>
+        `;
+        const editBtn = card.querySelector(".edit-btn");
+        const delBtn = card.querySelector(".delete");
+        editBtn.addEventListener("click", () => handleEditExpense(exp.id));
+        delBtn.addEventListener("click", () => handleDeleteExpense(exp.id));
+        return card;
+    }
+
+    function handleEditExpense(id) {
+        const expense = allExpenses.find(e => e.id === id);
+        if(!expense) return;
+        // Fill form with expense data
+        titleInput.value = expense.title;
+        amountInput.value = expense.amount;
+        // Delete the old entry
+        allExpenses = allExpenses.filter(e => e.id !== id);
+        persistData();
+        renderCurrentMonthView();
+        updateMonthUI();
+        titleInput.focus();
+        showToast("✏️ Edit mode: update fields & save", false);
+    }
+
+    function handleDeleteExpense(id) {
+        allExpenses = allExpenses.filter(e => e.id !== id);
+        persistData();
+        renderCurrentMonthView();
+        updateMonthUI();
+        showToast("🗑️ Expense deleted", false);
+    }
+
+    function addExpense() {
+        let title = titleInput.value.trim();
+        let amountRaw = amountInput.value.trim();
+        
+        if(!title) {
+            showToast("⚠️ Please enter title", true);
+            titleInput.focus();
+            return;
+        }
+        if(!amountRaw || isNaN(parseFloat(amountRaw))) {
+            showToast("⚠️ Valid amount required", true);
+            amountInput.focus();
+            return;
+        }
+        const amount = parseFloat(amountRaw);
+        const newId = Date.now() + Math.floor(Math.random()*10000);
+        const newExpense = {
+            id: newId,
+            title: title,
+            amount: amount,
+            monthKey: currentMonth,
+            createdAt: Date.now()
+        };
+        allExpenses.push(newExpense);
+        persistData();
+        renderCurrentMonthView();
+        updateMonthUI();
+        
+        // Clear form fields
+        titleInput.value = "";
+        amountInput.value = "";
+        
+        // Focus back to Title field
+        titleInput.focus();
+        showToast("✅ Expense saved!", false);
+    }
+
+    function clearForm() {
+        titleInput.value = "";
+        amountInput.value = "";
+        titleInput.focus();
+        showToast("🧹 Form cleared", false);
+    }
+
+    function updateMonthUI() {
+        const [year, month] = currentMonth.split("-");
+        const monthNamesFull = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const monthName = monthNamesFull[parseInt(month)-1];
+        document.getElementById("currentMonthLabel").innerText = `${monthName} ${year}`;
+        const totalForMonth = getMonthTotal(currentMonth);
+        document.getElementById("monthTotalBadge").innerHTML = `💰 Total: ₹${totalForMonth.toFixed(2)}`;
+    }
+
+    function changeMonth(delta) {
+        let [year, month] = currentMonth.split("-").map(Number);
+        let newDate = new Date(year, month - 1 + delta, 1);
+        let newYear = newDate.getFullYear();
+        let newMonth = newDate.getMonth() + 1;
+        currentMonth = `${newYear}-${String(newMonth).padStart(2,'0')}`;
+        renderCurrentMonthView();
+        updateMonthUI();
+    }
+
+    function resetAllData() {
+        allExpenses = [];
+        persistData();
+        renderCurrentMonthView();
+        updateMonthUI();
+        showToast("🗑️ All data has been reset", false);
+    }
+
+    // =============== EXPORT FUNCTIONS (No "LedgerFlow" text, clean report) ===============
+    function buildExportElementForMonth(monthKey) {
+        const expenses = allExpenses.filter(e => e.monthKey === monthKey);
+        const [year, monthNum] = monthKey.split("-");
+        const monthNamesFull = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        const monthName = monthNamesFull[parseInt(monthNum)-1];
+        const total = expenses.reduce((s,e)=> s + Number(e.amount),0);
+        const wrapper = document.createElement("div");
+        wrapper.style.padding = "24px";
+        wrapper.style.fontFamily = "system-ui, 'Segoe UI'";
+        wrapper.style.background = "white";
+        wrapper.style.maxWidth = "900px";
+        wrapper.style.margin = "auto";
+        wrapper.style.borderRadius = "16px";
+        wrapper.innerHTML = `
+            <div style="text-align:center; margin-bottom:20px;">
+                <h1 style="color:#1e3a5f;">📆 Monthly Expense Report</h1>
+                <h2>${monthName} ${year}</h2>
+                <p>Generated: ${new Date().toLocaleString()}</p>
+                <hr>
+            </div>
+        `;
+        if(expenses.length === 0) {
+            wrapper.innerHTML += `<p style="text-align:center;">No expenses recorded for this month.</p>`;
+        } else {
+            const table = document.createElement("table");
+            table.style.width = "100%";
+            table.style.borderCollapse = "collapse";
+            table.innerHTML = `<thead><tr style="background:#eef2ff;"><th style="padding:10px;text-align:left;">Title</th><th style="padding:10px;text-align:right;">Amount (₹)</th></tr></thead><tbody id="expTbody"></tbody>`;
+            const tbody = table.querySelector("#expTbody");
+            expenses.forEach(exp => {
+                const row = document.createElement("tr");
+                row.innerHTML = `<td style="padding:8px;border-bottom:1px solid #ddd;">${escapeHtml(exp.title)}</td><td style="padding:8px;text-align:right;border-bottom:1px solid #ddd;">${Number(exp.amount).toFixed(2)}</td>`;
+                tbody.appendChild(row);
+            });
+            const totalRow = document.createElement("tr");
+            totalRow.style.fontWeight = "bold";
+            totalRow.style.borderTop = "2px solid #333";
+            totalRow.innerHTML = `<td style="padding:10px;text-align:right;">GRAND TOTAL</td><td style="padding:10px;text-align:right;">₹${total.toFixed(2)}</td>`;
+            tbody.appendChild(totalRow);
+            wrapper.appendChild(table);
+        }
+        wrapper.innerHTML += `<div style="margin-top:20px; font-size:10px; text-align:center;">created by Sultan</div>`;
+        return wrapper;
+    }
+
+    async function exportCurrentMonthPDF() {
+        const monthExpenses = getCurrentMonthExpenses();
+        if(monthExpenses.length === 0) {
+            showToast("No expenses to export", true);
+            return;
+        }
+        const element = buildExportElementForMonth(currentMonth);
+        document.body.appendChild(element);
+        try { 
+            await html2pdf().set({ margin: 0.5, filename: `Expenses_${currentMonth}.pdf`, html2canvas: { scale: 2 } }).from(element).save(); 
+            showToast("PDF exported", false);
+        } catch(e) { showToast("PDF error", true); } finally { document.body.removeChild(element); }
+    }
+    
+    async function exportCurrentMonthImage() {
+        const monthExpenses = getCurrentMonthExpenses();
+        if(monthExpenses.length === 0) {
+            showToast("No expenses to export", true);
+            return;
+        }
+        const element = buildExportElementForMonth(currentMonth);
+        element.style.width = "800px";
+        document.body.appendChild(element);
+        try {
+            const canvas = await html2canvas(element, { scale: 2, backgroundColor: '#ffffff' });
+            const link = document.createElement('a');
+            link.download = `Expenses_${currentMonth}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast("Image saved", false);
+        } catch(e) { showToast("Image error", true); } finally { document.body.removeChild(element); }
+    }
+    
+    async function exportAllMonthsPDF() {
+        if(allExpenses.length === 0) { showToast("No data to export", true); return; }
+        const allMonthKeys = [...new Set(allExpenses.map(e => e.monthKey))].sort();
+        const master = document.createElement("div");
+        master.style.padding = "20px";
+        master.style.background = "white";
+        master.style.fontFamily = "system-ui";
+        master.innerHTML = `<h1 style="text-align:center;">Complete Expense Report</h1><p style="text-align:center;">${new Date().toLocaleString()}</p><hr>`;
+        for(const mk of allMonthKeys) {
+            master.appendChild(buildExportElementForMonth(mk));
+            master.appendChild(document.createElement("div style='page-break-before: always;'"));
+        }
+        document.body.appendChild(master);
+        try { 
+            await html2pdf().set({ margin: 0.5, filename: "All_Months_Report.pdf", html2canvas: { scale: 2 } }).from(master).save();
+            showToast("Full report exported", false);
+        } catch(e) { showToast("Export error", true); } finally { document.body.removeChild(master); }
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => m==='&'?'&amp;': m==='<'?'&lt;':'&gt;'); }
+
+    // =============== KEYBOARD NAVIGATION: Enter moves focus from Title -> Amount -> Save ===============
+    function setupKeyboardNavigation() {
+        // Title field: Enter moves to Amount field
+        titleInput.addEventListener("keypress", function(e) {
+            if(e.key === "Enter") {
+                e.preventDefault();
+                amountInput.focus();
+            }
+        });
+        
+        // Amount field: Enter triggers save
+        amountInput.addEventListener("keypress", function(e) {
+            if(e.key === "Enter") {
+                e.preventDefault();
+                addExpense();
+            }
+        });
+    }
+
+    // Event listeners
+    addBtn.addEventListener("click", addExpense);
+    clearBtn.addEventListener("click", clearForm);
+    document.getElementById("prevMonthBtn").addEventListener("click", () => changeMonth(-1));
+    document.getElementById("nextMonthBtn").addEventListener("click", () => changeMonth(1));
+    document.getElementById("exportMonthPdfBtn").addEventListener("click", exportCurrentMonthPDF);
+    document.getElementById("exportMonthImageBtn").addEventListener("click", exportCurrentMonthImage);
+    document.getElementById("exportAllMonthsPdfBtn").addEventListener("click", exportAllMonthsPDF);
+    document.getElementById("navResetAll").addEventListener("click", resetAllData);
+    document.getElementById("navNewExpense").addEventListener("click", () => titleInput.focus());
+    document.getElementById("navDashboard").addEventListener("click", () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    
+    const mobileBtn = document.getElementById("mobileMenuBtn");
+    const navDiv = document.getElementById("navLinks");
+    if(mobileBtn) mobileBtn.onclick = () => navDiv.classList.toggle("show");
+    
+    setupKeyboardNavigation();
+    loadData();
+    titleInput.focus();
+</script>
+</body>
+</html>
